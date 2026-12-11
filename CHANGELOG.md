@@ -1,3 +1,7 @@
+## 2.2.6
+
+- Fix DartPad compilation by declaring Dart 3.7 for the Flutter example.
+
 ## 2.2.5
 
 - Reuse the PBKDF2 configuration and parse ciphertext without copying its bytes.

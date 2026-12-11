@@ -1,6 +1,6 @@
 name: aes256
 description: AES-256 encryption and decryption using PBKDF2 + AES-GCM.
-version: 2.2.5
+version: 2.2.6
 homepage: https://knottx.dev
 repository: https://github.com/knottx/aes256
 issue_tracker: https://github.com/knottx/aes256/issues

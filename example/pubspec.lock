@@ -7,7 +7,7 @@ packages:
       path: ".."
       relative: true
     source: path
-    version: "2.2.5"
+    version: "2.2.6"
   async:
     dependency: transitive
     description:
@@ -257,4 +257,4 @@ packages:
     version: "15.4.0"
 sdks:
   dart: ">=3.13.0-0 <4.0.0"
-  flutter: ">=3.19.0"
+  flutter: ">=3.29.0"
