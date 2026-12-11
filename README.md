@@ -1,20 +1,19 @@
 # 🔐 AES256
 
-A lightweight, modern, and secure **AES-256-GCM** encryption library for Flutter.  
-Designed with strong defaults, clean APIs, and the same output on every platform.
+Passphrase-based **AES-256-GCM** encryption for Flutter, with a ciphertext
+format that works across platforms.
 
-👉 **Live Demo:** [https://knottx.github.io/aes256/](https://knottx.github.io/aes256/)
+[Run the example in DartPad](https://dartpad.dev/?package=aes256&root=example&file=example/lib/main.dart)
 
 ---
 
 ## 🚀 Features
 
 - **AES-256-GCM** — Authenticated encryption with integrity protection
-- **PBKDF2-HMAC-SHA256** — Strong password-based key derivation
-- **100,000 iterations** — Secure default against brute-force attacks
+- **PBKDF2-HMAC-SHA256** — Password-based key derivation
 - **Random salt & nonce** — Automatically handled
 - **Stateless API** — Easy to integrate into any architecture
-- **Every Flutter platform** — Native acceleration on Android, iOS, and macOS; Web Crypto in browsers; pure Dart on Windows and Linux
+- **Every Flutter platform** — Platform cryptography where available, with a Dart fallback
 
 ---
 
@@ -23,15 +22,20 @@ Designed with strong defaults, clean APIs, and the same output on every platform
 ```dart
 import 'package:aes256/aes256.dart';
 
-final encrypted = await Aes256.encrypt(
-  text: 'Hello world',
-  passphrase: 'my-passphrase',
-);
+Future<void> main() async {
+  const passphrase = 'example-only passphrase';
 
-final decrypted = await Aes256.decrypt(
-  encrypted: encrypted,
-  passphrase: 'my-passphrase',
-);
+  final encrypted = await Aes256.encrypt(
+    text: 'Hello, AES-256!',
+    passphrase: passphrase,
+  );
+  final decrypted = await Aes256.decrypt(
+    encrypted: encrypted,
+    passphrase: passphrase,
+  );
+
+  print(decrypted); // Hello, AES-256!
+}
 ```
 
 `decrypt` throws:
@@ -62,15 +66,17 @@ salt(16) + nonce(12) + ciphertext + tag(16)
 | Auth Tag       | 16 bytes                  |
 | Integrity      | Built-in (GCM tag)        |
 
-### Why salt & nonce are public
+### Salt and nonce
 
-Salt and nonce do **not** provide secrecy by themselves — they ensure uniqueness and key strengthening.  
-The **passphrase-derived key** is the only secret.  
-Exposing salt/nonce does not weaken the encryption.
+The salt gives each encryption a separately derived key. The nonce is a
+required input to AES-GCM. Both travel with the ciphertext so it can be
+decrypted with the original passphrase.
 
 ### Performance
 
-Key derivation is deliberately slow and accounts for almost all of the time spent in `encrypt` and `decrypt`. On an Apple M2 Pro, one call takes about 9 ms in Chrome (Web Crypto) and about 0.4 s with the pure Dart implementation used on Windows, Linux, and in tests. The pure Dart version briefly yields to the event loop so the UI stays responsive.
+PBKDF2 accounts for most of the runtime for short messages. Its work factor
+of 100,000 iterations is fixed by the 2.2.x format for compatibility with
+existing ciphertext.
 
 ---
 
@@ -86,9 +92,8 @@ Key derivation is deliberately slow and accounts for almost all of the time spen
 
 ## 🛡️ Security Notes
 
-- Always use a strong passphrase
-- AES-GCM requires a unique nonce per encryption — this library handles it automatically
-- For high-security systems, keep actual keys in secure storage or server-side only
+- Use a strong, unique passphrase. Anyone who obtains the ciphertext can try guesses offline.
+- The package generates a fresh random salt and nonce for each encryption.
 
 ---
 
@@ -96,7 +101,8 @@ Key derivation is deliberately slow and accounts for almost all of the time spen
 
 ### **Is the encrypted output safe to store publicly?**
 
-Yes — as long as the passphrase remains secret.
+Ciphertext can be stored publicly when protected by a strong, secret
+passphrase. Anyone who obtains a copy can try passphrases offline.
 
 ### **Can I decrypt data encrypted in another language?**
 
@@ -110,7 +116,9 @@ For example, Node.js `crypto.pbkdf2Sync` with `createDecipheriv('aes-256-gcm', .
 
 ### **Does it work on Flutter Web?**
 
-Yes. In browsers the library uses the Web Crypto API, which needs a secure context (HTTPS or `localhost`); otherwise it falls back to the pure Dart implementation from `package:cryptography`. The output is identical on every platform.
+Yes. In browsers the package uses Web Crypto when available, which requires
+a secure context such as HTTPS or `localhost`. It uses the Dart fallback
+when Web Crypto is unavailable. Both backends use the same ciphertext format.
 
 ### **Can I use it in a Dart-only (non-Flutter) project?**
 

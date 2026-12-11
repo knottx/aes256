@@ -15,6 +15,8 @@ import 'package:cryptography/cryptography.dart';
 ///
 /// A fresh random salt and nonce are generated for every call, so encrypting
 /// the same text twice produces different output.
+/// Use a strong, unique passphrase. Anyone with the payload can try guesses
+/// offline.
 class Aes256 {
   Aes256._();
 
@@ -27,13 +29,19 @@ class Aes256 {
   /// 128-bit GCM authentication tag.
   static const int _macLength = 16;
 
-  /// Bytes in a payload that carries an empty plaintext.
-  static const int _overheadLength = _saltLength + _nonceLength + _macLength;
+  static const int _cipherTextOffset = _saltLength + _nonceLength;
+  static const int _overheadLength = _cipherTextOffset + _macLength;
 
-  /// PBKDF2 work factor.
+  /// The payload does not encode the work factor. Older 2.2.x releases use
+  /// this value to derive the same key.
   static const int _iterations = 100000;
 
   static final AesGcm _aes = AesGcm.with256bits();
+  static final Pbkdf2 _kdf = Pbkdf2(
+    macAlgorithm: Hmac.sha256(),
+    iterations: _iterations,
+    bits: 256,
+  );
 
   static final Random _random = Random.secure();
 
@@ -48,16 +56,16 @@ class Aes256 {
   static Future<SecretKey> _deriveKey({
     required String passphrase,
     required List<int> salt,
-  }) {
-    final kdf = Pbkdf2(
-      macAlgorithm: Hmac.sha256(),
-      iterations: _iterations,
-      bits: 256,
+  }) async {
+    final password = SecretKeyData(
+      utf8.encode(passphrase),
+      overwriteWhenDestroyed: true,
     );
-    return kdf.deriveKey(
-      secretKey: SecretKey(utf8.encode(passphrase)),
-      nonce: salt,
-    );
+    try {
+      return await _kdf.deriveKey(secretKey: password, nonce: salt);
+    } finally {
+      password.destroy();
+    }
   }
 
   /// Encrypts [text] with AES-256-GCM using a key derived from [passphrase].
@@ -71,19 +79,23 @@ class Aes256 {
     final nonce = _randomBytes(_nonceLength);
     final secretKey = await _deriveKey(passphrase: passphrase, salt: salt);
 
-    final box = await _aes.encrypt(
-      utf8.encode(text),
-      secretKey: secretKey,
-      nonce: nonce,
-    );
+    final SecretBox box;
+    try {
+      box = await _aes.encrypt(
+        utf8.encode(text),
+        secretKey: secretKey,
+        nonce: nonce,
+      );
+    } finally {
+      secretKey.destroy();
+    }
 
-    const cipherTextOffset = _saltLength + _nonceLength;
     final cipherText = box.cipherText;
     final payload = Uint8List(_overheadLength + cipherText.length)
       ..setAll(0, salt)
       ..setAll(_saltLength, nonce)
-      ..setAll(cipherTextOffset, cipherText)
-      ..setAll(cipherTextOffset + cipherText.length, box.mac.bytes);
+      ..setAll(_cipherTextOffset, cipherText)
+      ..setAll(_cipherTextOffset + cipherText.length, box.mac.bytes);
 
     return base64.encode(payload);
   }
@@ -105,21 +117,21 @@ class Aes256 {
       throw ArgumentError('Payload truncated.');
     }
 
-    const cipherTextOffset = _saltLength + _nonceLength;
-    final macOffset = bytes.length - _macLength;
-
+    // A background KDF can receive the salt without retaining the payload.
     final salt = bytes.sublist(0, _saltLength);
+    final box = SecretBox.fromConcatenation(
+      Uint8List.sublistView(bytes, _saltLength),
+      nonceLength: _nonceLength,
+      macLength: _macLength,
+      copy: false,
+    );
     final secretKey = await _deriveKey(passphrase: passphrase, salt: salt);
 
-    final clear = await _aes.decrypt(
-      SecretBox(
-        bytes.sublist(cipherTextOffset, macOffset),
-        nonce: bytes.sublist(_saltLength, cipherTextOffset),
-        mac: Mac(bytes.sublist(macOffset)),
-      ),
-      secretKey: secretKey,
-    );
-
-    return utf8.decode(clear);
+    try {
+      final clear = await _aes.decrypt(box, secretKey: secretKey);
+      return utf8.decode(clear);
+    } finally {
+      secretKey.destroy();
+    }
   }
 }

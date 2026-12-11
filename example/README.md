@@ -1,15 +1,11 @@
-# AES-256 Playground
+# AES-256 example
 
-The live demo for [`package:aes256`](https://pub.dev/packages/aes256):
-<https://knottx.dev/aes256/>
+Encrypts a sample message and shows the Base64 ciphertext alongside the
+decrypted text. [Run the example in DartPad](https://dartpad.dev/?package=aes256&root=example&file=example/lib/main.dart).
 
-Encrypt text with a passphrase, copy the Base64 result, or paste ciphertext to
-decrypt it. Everything runs locally and stays in memory.
+From the repository root, run the example with Flutter.
 
 ```sh
+cd example
 flutter run -d chrome
-flutter build web --release --base-href /aes256/
 ```
-
-Needs Flutter 3.47 or later (for `package:material_ui`). The `aes256` package
-itself supports older SDKs.

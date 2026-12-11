@@ -1,3 +1,10 @@
+## 2.2.5
+
+- Reuse the PBKDF2 configuration and parse ciphertext without copying its bytes.
+- Clear the UTF-8 passphrase buffer after key derivation and release the derived key after use.
+- Keep the public API and ciphertext compatible with earlier 2.2.x releases.
+- Simplify the pub.dev example and move the live demo to DartPad.
+
 ## 2.2.4
 
 - Update live demo link

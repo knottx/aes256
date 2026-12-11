@@ -1,11 +1,11 @@
 {
-    "name": "AES-256 Playground",
+    "name": "AES-256 example",
     "short_name": "AES-256",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#131316",
     "theme_color": "#3F5AA8",
-    "description": "Encrypt and decrypt text in your browser with AES-256-GCM and PBKDF2.",
+    "description": "An example of AES-256-GCM encryption and decryption.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
